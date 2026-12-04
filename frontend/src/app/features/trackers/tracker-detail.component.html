@@ -1,0 +1,159 @@
+<section class="page" *ngIf="tracker() as t; else notFoundOrLoading">
+  <a routerLink="/dashboard" class="back-link">← Tableau de bord</a>
+
+  <header class="page-header detail-header" [style.--accent]="t.color">
+    <div class="title">
+      <span class="icon">{{ t.icon }}</span>
+      <div>
+        <h1>{{ t.name }}</h1>
+        <p class="muted">
+          {{ t.goalType === 'AT_LEAST' ? 'Objectif' : 'Maximum' }} : {{ t.dailyGoal | unitValue: t.unit }} par jour
+          · 🔥 série actuelle {{ streak() }} j · record {{ bestStreak() }} j
+        </p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a [routerLink]="['/trackers', t.id, 'edit']" class="btn btn-ghost">Modifier</a>
+      <button type="button" class="btn" (click)="openForm()">+ Saisir</button>
+    </div>
+  </header>
+
+  <!-- Formulaire de saisie (ajout / modification) -->
+  <div class="card panel" *ngIf="editing() as edit">
+    <h2>{{ edit.entry ? 'Modifier la saisie' : 'Nouvelle saisie' }}</h2>
+    <app-entry-form
+      [tracker]="t"
+      [entry]="edit.entry"
+      [date]="edit.date"
+      (saved)="onSaved()"
+      (cancelled)="editing.set(null)"
+    ></app-entry-form>
+  </div>
+
+  <!-- Graphique -->
+  <div class="card panel">
+    <div class="panel-header">
+      <h2>Évolution</h2>
+      <div class="period-tabs" role="tablist">
+        <button
+          type="button"
+          *ngFor="let p of periods"
+          role="tab"
+          [class.active]="period() === p.value"
+          [attr.aria-selected]="period() === p.value"
+          (click)="period.set(p.value)"
+        >
+          {{ p.label }}
+        </button>
+      </div>
+    </div>
+    <app-chart
+      [labels]="series().labels"
+      [values]="series().values"
+      [label]="t.name"
+      [color]="t.color"
+      [unit]="t.unit"
+      [goal]="t.dailyGoal"
+      [type]="periodOption().groupBy === 'day' && periodOption().days <= 7 ? 'bar' : 'line'"
+      (pointClick)="onPointClick($event)"
+    ></app-chart>
+    <p class="hint" *ngIf="periodOption().groupBy !== 'day'">
+      Chaque point représente la moyenne {{ periodOption().groupBy === 'week' ? 'de la semaine' : 'du mois' }}.
+    </p>
+    <p class="hint" *ngIf="periodOption().groupBy === 'day'">Astuce : cliquez sur un jour du graphique pour le modifier.</p>
+  </div>
+
+  <!-- Statistiques -->
+  <div class="stats-grid" *ngIf="summary() as s">
+    <app-stat-card
+      icon="📊"
+      label="Moyenne / jour"
+      [value]="(s.average | unitValue: t.unit)"
+      [trend]="s.trend"
+      [goodDirection]="t.goalType === 'AT_LEAST' ? 'up' : 'down'"
+    ></app-stat-card>
+    <app-stat-card
+      icon="🎯"
+      label="Objectif atteint"
+      [value]="s.successRate === null ? '—' : s.successRate + ' %'"
+      [hint]="s.daysGoalMet + ' jour(s) sur ' + s.daysLogged + ' saisis'"
+    ></app-stat-card>
+    <app-stat-card
+      icon="🏅"
+      label="Meilleur jour"
+      [value]="(t.goalType === 'AT_LEAST' ? s.max : s.min) | unitValue: t.unit"
+      [hint]="s.bestDate ? (s.bestDate | relativeDate) : 'Aucune saisie'"
+    ></app-stat-card>
+    <app-stat-card
+      icon="🗓️"
+      label="Jours saisis"
+      [value]="s.daysLogged + ' / ' + s.daysInPeriod"
+      [hint]="'Total : ' + (s.total | unitValue: t.unit)"
+    ></app-stat-card>
+  </div>
+
+  <div class="two-cols">
+    <!-- Conseils -->
+    <div class="card panel">
+      <h2>Conseils</h2>
+      <ul class="advices">
+        <li *ngFor="let a of advices()" [ngClass]="'advice advice-' + a.level">
+          <span class="advice-icon">{{ a.icon }}</span>
+          <div>
+            <strong>{{ a.title }}</strong>
+            <p>{{ a.message }}</p>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Calendrier + jours de la semaine -->
+    <div class="card panel">
+      <h2>Calendrier</h2>
+      <app-heatmap [tracker]="t" [entries]="entries()" (daySelected)="openForm($event)"></app-heatmap>
+
+      <h3 class="sub">Moyenne par jour de la semaine <span class="muted">(8 dernières semaines)</span></h3>
+      <app-chart
+        type="bar"
+        [labels]="weekdayLabels"
+        [values]="weekdays()"
+        [color]="t.color"
+        [unit]="t.unit"
+        [goal]="t.dailyGoal"
+        [label]="'Moyenne'"
+        [height]="180"
+      ></app-chart>
+    </div>
+  </div>
+
+  <!-- Historique -->
+  <div class="card panel">
+    <h2>Historique</h2>
+    <app-entry-list
+      [tracker]="t"
+      [entries]="recentFirst()"
+      (edit)="openForm($event.date, $event)"
+      (remove)="toDelete.set($event)"
+    ></app-entry-list>
+  </div>
+
+  <app-confirm-dialog
+    [open]="!!toDelete()"
+    title="Supprimer la saisie ?"
+    [message]="'La saisie du ' + (toDelete()?.date | relativeDate) + ' sera définitivement supprimée.'"
+    confirmLabel="Supprimer"
+    (confirmed)="confirmDelete()"
+    (cancelled)="toDelete.set(null)"
+  ></app-confirm-dialog>
+</section>
+
+<ng-template #notFoundOrLoading>
+  <section class="page">
+    <p class="muted" *ngIf="!loaded()">Chargement…</p>
+    <div class="card panel" *ngIf="loaded()">
+      <h2>Suivi introuvable</h2>
+      <p class="muted">Ce suivi n'existe pas ou a été supprimé.</p>
+      <a routerLink="/dashboard" class="btn">Retour au tableau de bord</a>
+    </div>
+  </section>
+</ng-template>
