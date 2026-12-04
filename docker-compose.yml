@@ -1,0 +1,54 @@
+# Lancement du projet complet : docker compose up --build
+#   Application : http://localhost:4200
+#   Swagger UI  : http://localhost:8080/swagger
+# Les variables viennent du fichier .env (copie de .env.example) ; des valeurs par défaut
+# permettent aussi de lancer le projet sans .env.
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: kolyoum-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-kolyoum}
+      POSTGRES_USER: ${POSTGRES_USER:-kolyoum}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kolyoum}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kolyoum} -d ${POSTGRES_DB:-kolyoum}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: kolyoum-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-kolyoum}
+      DB_USER: ${POSTGRES_USER:-kolyoum}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-kolyoum}
+      JWT_SECRET: ${JWT_SECRET:-change-me-this-is-a-dev-only-secret-of-32+chars}
+      JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-1440}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
+      APP_SEED_DEMO: ${APP_SEED_DEMO:-true}
+      # Fuseau horaire : la « date du jour » de l'API doit être la même que celle de l'utilisateur
+      TZ: ${APP_TZ:-Africa/Tunis}
+    ports:
+      - "${API_PORT:-8080}:8080"
+
+  frontend:
+    build: ./frontend
+    container_name: kolyoum-web
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${WEB_PORT:-4200}:80"
+
+volumes:
+  db-data:
