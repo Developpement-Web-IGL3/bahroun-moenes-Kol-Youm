@@ -60,7 +60,11 @@ Pour arrêter : `docker compose down` (ajouter `-v` pour effacer aussi la base d
 
 ## Documentation de l'API (Swagger UI)
 
-![Swagger UI](docs/swagger-ui.png)
+![Swagger UI - Authentification et modèles](docs/swagger-ui.png)
+
+![Swagger UI - Suivis](docs/swagger-suivis.png)
+
+![Swagger UI - Saisies](docs/swagger-saisies.png)
 
 Pour tester un endpoint protégé dans Swagger UI : appeler `POST /api/auth/login`, copier le `token`, cliquer sur **Authorize** et le coller.
 
