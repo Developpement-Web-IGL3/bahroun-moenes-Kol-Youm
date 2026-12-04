@@ -1,0 +1,52 @@
+<section class="auth-page">
+  <div class="auth-card card">
+    <div class="auth-brand">
+      <span class="logo" aria-hidden="true"></span>
+      <h1>Créer un compte</h1>
+      <p>Suivez vos habitudes et visualisez vos progrès.</p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="field">
+        <label for="displayName">Prénom ou pseudo</label>
+        <input id="displayName" formControlName="displayName" autocomplete="given-name" />
+        <small class="error" *ngIf="c.displayName.touched && c.displayName.invalid">
+          Entre 2 et 60 caractères.
+        </small>
+      </div>
+
+      <div class="field">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" formControlName="email" autocomplete="email" />
+        <small class="error" *ngIf="c.email.touched && c.email.invalid">E-mail invalide.</small>
+      </div>
+
+      <div class="field">
+        <label for="password">Mot de passe</label>
+        <input id="password" type="password" formControlName="password" autocomplete="new-password" />
+        <!-- Messages du validateur personnalisé strongPasswordValidator -->
+        <ul class="checklist" *ngIf="c.password.value || c.password.touched">
+          <li [class.ok]="!c.password.errors?.['weakPassword']?.length && c.password.value">8 caractères minimum</li>
+          <li [class.ok]="!c.password.errors?.['weakPassword']?.letter && c.password.value">Au moins une lettre</li>
+          <li [class.ok]="!c.password.errors?.['weakPassword']?.digit && c.password.value">Au moins un chiffre</li>
+        </ul>
+      </div>
+
+      <div class="field">
+        <label for="confirmPassword">Confirmer le mot de passe</label>
+        <input id="confirmPassword" type="password" formControlName="confirmPassword" autocomplete="new-password" />
+        <small class="error" *ngIf="c.confirmPassword.touched && form.hasError('fieldsMismatch')">
+          Les mots de passe ne correspondent pas.
+        </small>
+      </div>
+
+      <p class="alert alert-error" *ngIf="serverError()">{{ serverError() }}</p>
+
+      <button class="btn btn-block" type="submit" [disabled]="submitting()">
+        {{ submitting() ? 'Création…' : 'Créer mon compte' }}
+      </button>
+    </form>
+
+    <p class="auth-switch">Déjà inscrit ? <a routerLink="/login">Se connecter</a></p>
+  </div>
+</section>
