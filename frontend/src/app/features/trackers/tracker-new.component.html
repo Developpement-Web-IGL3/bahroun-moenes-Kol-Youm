@@ -1,0 +1,50 @@
+<section class="page narrow">
+  <button type="button" class="back-link" (click)="back()">← Retour</button>
+
+  <ng-container *ngIf="!selected(); else formStep">
+    <header class="page-header">
+      <div>
+        <h1>Que voulez-vous suivre ?</h1>
+        <p class="muted">Choisissez un suivi recommandé ou créez le vôtre.</p>
+      </div>
+    </header>
+
+    <p class="alert alert-info" *ngIf="welcome">
+      🎉 Bienvenue ! Commencez par choisir une ou plusieurs choses à suivre au quotidien.
+    </p>
+
+    <div class="templates">
+      <button type="button" class="template card" *ngFor="let t of templates$ | async" (click)="chooseTemplate(t)" [style.--accent]="t.color">
+        <span class="icon">{{ t.icon }}</span>
+        <strong>{{ t.name }}</strong>
+        <small>{{ t.description }}</small>
+        <span class="goal">
+          {{ t.goalType === 'AT_LEAST' ? 'Objectif' : 'Maximum' }} : {{ t.suggestedGoal | unitValue: t.unit }}
+        </span>
+        <span class="badge" *ngIf="usedCategories().has(t.category)">Déjà suivi</span>
+      </button>
+
+      <button type="button" class="template card custom" (click)="chooseCustom()">
+        <span class="icon">✨</span>
+        <strong>Suivi personnalisé</strong>
+        <small>Guitare, rangement, cigarettes, économies… tout ce que vous voulez.</small>
+      </button>
+    </div>
+  </ng-container>
+
+  <ng-template #formStep>
+    <header class="page-header">
+      <h1>Configurer le suivi</h1>
+    </header>
+    <div class="card form-card">
+      <app-tracker-form
+        [initial]="selected()"
+        submitLabel="Créer le suivi"
+        [submitting]="submitting()"
+        [serverErrors]="serverErrors()"
+        (save)="create($event)"
+        (cancel)="back()"
+      ></app-tracker-form>
+    </div>
+  </ng-template>
+</section>

@@ -1,0 +1,98 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate class="tracker-form">
+  <div class="preview card" [style.--accent]="c.color.value">
+    <span class="icon">{{ c.icon.value }}</span>
+    <div>
+      <strong>{{ c.name.value || 'Nom du suivi' }}</strong>
+      <small>
+        {{ c.goalType.value === 'AT_LEAST' ? 'Au moins' : 'Au plus' }}
+        {{ c.dailyGoal.value | unitValue: c.unit.value }} par jour
+      </small>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="field grow">
+      <label for="name">Nom</label>
+      <input id="name" formControlName="name" placeholder="Ex. : Eau bue, Guitare, Rangement…" />
+      <small class="error" *ngIf="c.name.touched && c.name.hasError('required')">Le nom est obligatoire.</small>
+      <small class="error" *ngIf="c.name.hasError('maxlength')">50 caractères maximum.</small>
+      <small class="error" *ngIf="serverErrors?.['name']">{{ serverErrors?.['name'] }}</small>
+    </div>
+    <div class="field unit">
+      <label for="unit">Unité</label>
+      <input id="unit" formControlName="unit" placeholder="L, h, min, pages…" list="units" />
+      <datalist id="units">
+        <option value="L"></option><option value="h"></option><option value="min"></option>
+        <option value="pages"></option><option value="pas"></option><option value="kcal"></option>
+        <option value="fois"></option><option value="verres"></option>
+      </datalist>
+      <small class="error" *ngIf="c.unit.touched && c.unit.invalid">L'unité est obligatoire.</small>
+    </div>
+  </div>
+
+  <fieldset class="field">
+    <legend>Type d'objectif</legend>
+    <div class="segmented">
+      <label [class.active]="c.goalType.value === 'AT_LEAST'">
+        <input type="radio" formControlName="goalType" value="AT_LEAST" /> Atteindre au moins
+      </label>
+      <label [class.active]="c.goalType.value === 'AT_MOST'">
+        <input type="radio" formControlName="goalType" value="AT_MOST" /> Ne pas dépasser
+      </label>
+    </div>
+  </fieldset>
+
+  <div class="row">
+    <div class="field grow">
+      <label for="dailyGoal">Objectif quotidien</label>
+      <input id="dailyGoal" type="number" step="any" formControlName="dailyGoal" />
+      <small class="error" *ngIf="c.dailyGoal.touched && c.dailyGoal.invalid">Entrez un nombre positif.</small>
+      <!-- Erreur du validateur personnalisé goalConsistencyValidator -->
+      <small class="error" *ngIf="form.errors?.['goalTooHigh'] as err">
+        Objectif irréaliste : {{ err.max }} {{ err.unit }} maximum par jour.
+      </small>
+    </div>
+    <div class="field grow">
+      <label for="step">Pas du bouton « + »</label>
+      <input id="step" type="number" step="any" formControlName="step" />
+      <small class="hint">Quantité ajoutée en un clic sur le tableau de bord.</small>
+      <small class="error" *ngIf="form.hasError('stepTooLarge')">Le pas ne peut pas dépasser l'objectif.</small>
+    </div>
+  </div>
+
+  <div class="field">
+    <span class="label">Icône</span>
+    <div class="choices">
+      <button
+        type="button"
+        *ngFor="let icon of icons"
+        class="choice"
+        [class.selected]="c.icon.value === icon"
+        (click)="c.icon.setValue(icon)"
+      >
+        {{ icon }}
+      </button>
+    </div>
+  </div>
+
+  <div class="field">
+    <span class="label">Couleur</span>
+    <div class="choices">
+      <button
+        type="button"
+        *ngFor="let color of colors"
+        class="swatch"
+        [style.background]="color"
+        [class.selected]="c.color.value === color"
+        [attr.aria-label]="color"
+        (click)="c.color.setValue(color)"
+      ></button>
+      <input type="color" formControlName="color" aria-label="Couleur personnalisée" />
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="button" class="btn btn-ghost" (click)="cancel.emit()">Annuler</button>
+    <button type="submit" class="btn" [disabled]="submitting">{{ submitting ? 'Enregistrement…' : submitLabel }}</button>
+  </div>
+</form>
