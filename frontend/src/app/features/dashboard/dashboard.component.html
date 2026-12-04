@@ -1,0 +1,49 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">{{ dateLabel }}</p>
+      <h1>Bonjour {{ auth.user()?.displayName }} 👋</h1>
+    </div>
+    <a routerLink="/trackers/new" class="btn">+ Nouveau suivi</a>
+  </header>
+
+  <div class="summary" *ngIf="cards().length">
+    <div class="summary-item card">
+      <span>Objectifs atteints aujourd'hui</span>
+      <strong>{{ metTodayCount() }} / {{ cards().length }}</strong>
+    </div>
+    <div class="summary-item card">
+      <span>Meilleure série en cours</span>
+      <strong>🔥 {{ bestStreak() }} jour{{ bestStreak() > 1 ? 's' : '' }}</strong>
+    </div>
+    <div class="summary-item card">
+      <span>Suivis actifs</span>
+      <strong>{{ cards().length }}</strong>
+    </div>
+  </div>
+
+  <p class="muted" *ngIf="loading() && !cards().length">Chargement…</p>
+
+  <app-empty-state
+    *ngIf="!loading() && !cards().length"
+    icon="🌱"
+    title="Aucun suivi pour le moment"
+    message="Choisissez ce que vous voulez suivre au quotidien : eau, sommeil, étude, sport… ou créez votre propre suivi."
+  >
+    <a routerLink="/trackers/new" class="btn">Créer mon premier suivi</a>
+  </app-empty-state>
+
+  <div class="grid">
+    <app-tracker-card
+      *ngFor="let card of cards(); trackBy: trackById"
+      [tracker]="card.tracker"
+      [todayValue]="card.todayValue"
+      [hasEntryToday]="card.hasEntryToday"
+      [streak]="card.streak"
+      [lastDays]="card.lastDays"
+      [busy]="busyId() === card.tracker.id"
+      (add)="onAdd(card.tracker, $event)"
+      (open)="open($event)"
+    ></app-tracker-card>
+  </div>
+</section>

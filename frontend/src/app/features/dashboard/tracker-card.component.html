@@ -1,0 +1,54 @@
+<article class="tracker-card card" [style.--accent]="tracker.color">
+  <header (click)="open.emit(tracker.id)" title="Voir le détail">
+    <span class="icon">{{ tracker.icon }}</span>
+    <div class="titles">
+      <h3>{{ tracker.name }}</h3>
+      <small>{{ goalLabel }} : {{ tracker.dailyGoal | unitValue: tracker.unit }} / jour</small>
+    </div>
+    <span class="streak" *ngIf="streak > 0" [title]="streak + ' jours d\'affilée'">🔥 {{ streak }}</span>
+  </header>
+
+  <div class="value-row">
+    <strong
+      class="value"
+      [appGoalStatus]="hasEntryToday ? todayValue : null"
+      [goal]="tracker.dailyGoal"
+      [goalType]="tracker.goalType"
+    >
+      {{ todayValue | unitValue: tracker.unit }}
+    </strong>
+    <span class="today">aujourd'hui</span>
+  </div>
+
+  <app-progress-bar
+    [value]="todayValue"
+    [goal]="tracker.dailyGoal"
+    [goalType]="tracker.goalType"
+    [color]="tracker.color"
+  ></app-progress-bar>
+
+  <footer>
+    <div class="dots" title="7 derniers jours">
+      <span
+        *ngFor="let met of lastDays"
+        class="dot"
+        [class.met]="met === true"
+        [class.missed]="met === false"
+      ></span>
+    </div>
+    <div class="actions">
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm"
+        [disabled]="busy || todayValue <= 0"
+        (click)="add.emit(-tracker.step)"
+        aria-label="Retirer"
+      >
+        −
+      </button>
+      <button type="button" class="btn btn-sm" [disabled]="busy" (click)="add.emit(tracker.step)">
+        + {{ tracker.step | unitValue: tracker.unit }}
+      </button>
+    </div>
+  </footer>
+</article>
