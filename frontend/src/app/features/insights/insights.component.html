@@ -1,0 +1,177 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Analyses</h1>
+      <p class="muted">Vue d'ensemble de la semaine et liens entre vos habitudes.</p>
+    </div>
+  </header>
+
+  <app-empty-state
+    *ngIf="!trackers().length"
+    icon="📈"
+    title="Rien à analyser pour l'instant"
+    message="Créez quelques suivis et faites des saisies pendant quelques jours pour voir apparaître vos analyses."
+  >
+    <a routerLink="/trackers/new" class="btn">Créer un suivi</a>
+  </app-empty-state>
+
+  <ng-container *ngIf="trackers().length">
+    <!-- Vue d'ensemble -->
+    <div class="card panel">
+      <h2>Les 7 derniers jours</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Suivi</th>
+              <th>Moyenne</th>
+              <th>Objectif</th>
+              <th>Réussite</th>
+              <th>Série</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of overview()">
+              <td>
+                <a [routerLink]="['/trackers', row.tracker.id]">{{ row.tracker.icon }} {{ row.tracker.name }}</a>
+              </td>
+              <td>
+                <span [appGoalStatus]="row.week.average" [goal]="row.tracker.dailyGoal" [goalType]="row.tracker.goalType">
+                  {{ row.week.average | unitValue: row.tracker.unit }}
+                </span>
+              </td>
+              <td class="muted">
+                {{ row.tracker.goalType === 'AT_LEAST' ? '≥' : '≤' }} {{ row.tracker.dailyGoal | unitValue: row.tracker.unit }}
+              </td>
+              <td>{{ row.week.successRate === null ? '—' : row.week.successRate + ' %' }}</td>
+              <td>{{ row.streak > 0 ? '🔥 ' + row.streak : '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Corrélation -->
+    <div class="card panel">
+      <h2>Y a-t-il un lien entre deux habitudes ?</h2>
+
+      <p class="muted" *ngIf="trackers().length < 2">Créez au moins deux suivis pour comparer.</p>
+
+      <div class="selectors" *ngIf="trackers().length >= 2">
+        <label class="field">
+          <span>Suivi 1 (axe horizontal)</span>
+          <select [formControl]="xControl">
+            <option *ngFor="let t of trackers()" [ngValue]="t.id">{{ t.icon }} {{ t.name }}</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Suivi 2 (axe vertical)</span>
+          <select [formControl]="yControl">
+            <option *ngFor="let t of trackers()" [ngValue]="t.id">{{ t.icon }} {{ t.name }}</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Période</span>
+          <select [formControl]="daysControl">
+            <option [ngValue]="30">30 jours</option>
+            <option [ngValue]="60">60 jours</option>
+            <option [ngValue]="180">6 mois</option>
+            <option [ngValue]="365">1 an</option>
+          </select>
+        </label>
+      </div>
+
+      <p class="alert alert-info" *ngIf="xTracker() && yTracker() && xTracker()?.id === yTracker()?.id">
+        Choisissez deux suivis différents.
+      </p>
+
+      <ng-container *ngIf="xTracker() && yTracker() && xTracker()?.id !== yTracker()?.id">
+        <p class="muted" *ngIf="!correlation()">
+          Pas assez de jours où les deux suivis ont été saisis (5 minimum) sur cette période.
+        </p>
+
+        <div class="correlation" *ngIf="correlation() as c">
+          <div class="result">
+            <div class="score">
+              <span>Coefficient</span>
+              <strong>{{ c.r }}</strong>
+              <small>sur {{ c.sampleSize }} jours</small>
+            </div>
+            <div *ngIf="interpretation() as i">
+              <h3>{{ i.title }}</h3>
+              <p>{{ i.text }}</p>
+              <p class="muted small">
+                Une corrélation montre que deux choses évoluent ensemble, pas que l'une cause l'autre.
+              </p>
+            </div>
+          </div>
+          <app-chart
+            type="scatter"
+            [points]="c.points"
+            [color]="yTracker()!.color"
+            [xTitle]="xTracker()!.name + ' (' + xTracker()!.unit + ')'"
+            [yTitle]="yTracker()!.name + ' (' + yTracker()!.unit + ')'"
+            [height]="300"
+          ></app-chart>
+        </div>
+
+        <!-- Les deux courbes sur le même repère -->
+        <div class="compare" *ngIf="comparison() as cmp">
+          <div class="compare-header">
+            <h3>Les deux courbes sur le même graphique</h3>
+            <div class="mode-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                [class.active]="compareMode() === 'raw'"
+                [attr.aria-selected]="compareMode() === 'raw'"
+                (click)="compareMode.set('raw')"
+              >
+                Valeurs réelles
+              </button>
+              <button
+                type="button"
+                role="tab"
+                [class.active]="compareMode() === 'percent'"
+                [attr.aria-selected]="compareMode() === 'percent'"
+                (click)="compareMode.set('percent')"
+              >
+                % de l'objectif
+              </button>
+            </div>
+          </div>
+
+          <app-chart
+            type="line"
+            [labels]="cmp.labels"
+            [values]="cmp.xValues"
+            [label]="xTracker()!.icon + ' ' + xTracker()!.name"
+            [color]="xTracker()!.color"
+            [unit]="compareMode() === 'percent' ? '%' : xTracker()!.unit"
+            [values2]="cmp.yValues"
+            [label2]="yTracker()!.icon + ' ' + yTracker()!.name"
+            [color2]="cmp.yColor"
+            [unit2]="compareMode() === 'percent' ? '%' : yTracker()!.unit"
+            [dualAxis]="compareMode() === 'raw'"
+            [yTitle]="compareMode() === 'percent' ? '% de l\'objectif' : xTracker()!.name + ' (' + xTracker()!.unit + ')'"
+            [y2Title]="yTracker()!.name + ' (' + yTracker()!.unit + ')'"
+            [goal]="compareMode() === 'percent' ? 100 : null"
+            [height]="300"
+          ></app-chart>
+
+          <p class="hint">
+            <ng-container *ngIf="compareMode() === 'raw'">
+              Chaque suivi a son propre axe : {{ xTracker()!.name }} à gauche, {{ yTracker()!.name }} à droite.
+            </ng-container>
+            <ng-container *ngIf="compareMode() === 'percent'">
+              Les deux suivis sont exprimés en % de leur objectif : la ligne pointillée (100 %) correspond à l'objectif atteint.
+            </ng-container>
+            <ng-container *ngIf="cmp.groupBy !== 'day'">
+              Chaque point représente la moyenne {{ cmp.groupBy === 'week' ? 'de la semaine' : 'du mois' }}.
+            </ng-container>
+          </p>
+        </div>
+      </ng-container>
+    </div>
+  </ng-container>
+</section>
