@@ -1,0 +1,140 @@
+.detail-header .title {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  .icon {
+    font-size: 2rem;
+    width: 3.2rem;
+    height: 3.2rem;
+    display: grid;
+    place-items: center;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+
+  h1 {
+    margin: 0;
+  }
+
+  p {
+    margin: 0.2rem 0 0;
+  }
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.panel {
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+
+  h2 {
+    font-size: 1.05rem;
+    margin: 0 0 1rem;
+  }
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.period-tabs {
+  display: inline-flex;
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 3px;
+
+  button {
+    border: none;
+    background: none;
+    padding: 0.4rem 0.8rem;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.85rem;
+
+    &.active {
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
+    }
+  }
+}
+
+.hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin: 0.6rem 0 0;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.two-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 1rem;
+
+  .panel {
+    margin-bottom: 1rem;
+  }
+}
+
+.sub {
+  font-size: 0.9rem;
+  margin: 1.4rem 0 0.6rem;
+}
+
+.advices {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.advice {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border-left: 4px solid var(--info);
+
+  &.advice-success {
+    border-left-color: var(--success);
+  }
+
+  &.advice-warning {
+    border-left-color: var(--warning);
+  }
+
+  .advice-icon {
+    font-size: 1.3rem;
+  }
+
+  p {
+    margin: 0.15rem 0 0;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+  }
+}

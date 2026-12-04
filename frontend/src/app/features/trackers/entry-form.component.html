@@ -1,0 +1,31 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate class="entry-form">
+  <div class="field">
+    <label for="entry-date">Jour</label>
+    <input id="entry-date" type="date" formControlName="date" [max]="today" />
+    <small class="error" *ngIf="c.date.hasError('futureDate')">Impossible de saisir un jour futur.</small>
+    <small class="error" *ngIf="c.date.touched && c.date.hasError('required')">La date est obligatoire.</small>
+  </div>
+
+  <div class="field">
+    <label for="entry-value">Valeur ({{ tracker.unit }})</label>
+    <input id="entry-value" type="number" step="any" min="0" formControlName="value" [placeholder]="'Objectif : ' + tracker.dailyGoal" />
+    <small class="error" *ngIf="c.value.touched && c.value.hasError('required')">La valeur est obligatoire.</small>
+    <small class="error" *ngIf="c.value.hasError('min')">La valeur doit être positive.</small>
+    <small class="error" *ngIf="c.value.hasError('max')">Maximum {{ maxValue }} {{ tracker.unit }} par jour.</small>
+  </div>
+
+  <div class="field">
+    <label for="entry-note">Note <span class="muted">(facultatif)</span></label>
+    <input id="entry-note" formControlName="note" placeholder="Ex. : journée de partiel" />
+    <small class="error" *ngIf="c.note.hasError('maxlength')">255 caractères maximum.</small>
+  </div>
+
+  <p class="alert alert-error" *ngIf="serverError()">{{ serverError() }}</p>
+
+  <div class="form-actions">
+    <button type="button" class="btn btn-ghost" (click)="cancelled.emit()">Annuler</button>
+    <button type="submit" class="btn" [disabled]="submitting()">
+      {{ submitting() ? 'Enregistrement…' : isEdit ? 'Mettre à jour' : 'Ajouter' }}
+    </button>
+  </div>
+</form>
